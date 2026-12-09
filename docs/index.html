@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ключница — автовыдача ключей, подписок и файлов после оплаты</title>
+<meta name="description" content="Демо-проект: цифровой магазин с мгновенной выдачей. Ключи со склада в зашифрованном виде, подписки через API партнёра с повторами, файлы по подписанной ссылке. ЮKassa, WooCommerce, Telegram Stars, маркетплейс по уникальному коду.">
+<meta property="og:title" content="Ключница — автовыдача цифровых товаров после оплаты">
+<meta property="og:description" content="Оплата приходит вебхуком, ключ выдаётся за секунду. Идемпотентность, SKIP LOCKED, outbox с повторами. FastAPI + React + aiogram.">
+<meta property="og:image" content="github/social-preview.jpg">
+<link rel="icon" type="image/png" href="assets/img/logo-64.png">
+<link rel="apple-touch-icon" href="assets/img/logo-180.png">
+<style>
+@font-face{font-family:M;font-weight:400;font-display:swap;src:url(assets/fonts/Manrope-Regular.ttf)}
+@font-face{font-family:M;font-weight:600;font-display:swap;src:url(assets/fonts/Manrope-SemiBold.ttf)}
+@font-face{font-family:M;font-weight:700;font-display:swap;src:url(assets/fonts/Manrope-Bold.ttf)}
+@font-face{font-family:M;font-weight:800;font-display:swap;src:url(assets/fonts/Manrope-ExtraBold.ttf)}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--tx:#151a26;--mut:#5f6678;--line:#e4e1d8;--acc:#c98a1c;--acc2:#e3a93b;--soft:#fbf1dc;--ok:#1f7a35;--okbg:#e3f4e6;--warn:#8a5a00;--warnbg:#fff1d6;--bad:#b42318;--badbg:#fde4e1;--bg:#f5f3ee;--navy:#10151f}
+html{scroll-behavior:smooth}
+body{font:400 17px/1.6 M,system-ui,sans-serif;color:var(--tx);background:var(--bg);-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%;height:auto}
+a{color:#9a6510}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.kick{display:inline-flex;align-items:center;gap:10px;font:800 13px M;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.kick:before{content:'';width:26px;height:2px;background:currentColor;border-radius:2px}
+h1{font:800 clamp(36px,5vw,58px)/1.06 M;letter-spacing:-.03em}
+h1 em,h2 em{font-style:normal;color:var(--acc2)}
+h2{font:800 clamp(28px,3.4vw,40px)/1.14 M;letter-spacing:-.025em;margin:12px 0 16px}
+h3{font:800 19px/1.3 M;margin-bottom:6px}
+.lead{font-size:19px;color:var(--mut);max-width:780px}
+section{padding:88px 0}
+section.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+section.dark{background:var(--navy);color:#e8eaf0}
+section.dark .lead,section.dark .card p{color:#b4bac8}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{padding:7px 14px;border-radius:99px;font:700 14.5px M;background:#fff;border:1px solid var(--line)}
+code,pre{font:500 14.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+p code,li code,td code{white-space:nowrap;background:#f1ece0;border-radius:5px;padding:1px 6px;font-size:14px}
+section.dark p code{background:rgba(255,255,255,.1);color:#f4d38f}
+/* hero */
+.hero{background:var(--navy);color:#eef0f5;position:relative;overflow:hidden;padding:0 0 110px}
+.hero:before{content:'';position:absolute;inset:0;background:radial-gradient(900px 600px at 100% -10%,rgba(227,169,59,.32),transparent 70%),radial-gradient(600px 420px at -10% 120%,rgba(91,124,250,.18),transparent 70%)}
+.hero>*{position:relative}
+nav{display:flex;align-items:center;justify-content:space-between;padding:26px 0 56px}
+.brand{display:flex;align-items:center;gap:12px;font:800 21px M;color:#fff;text-decoration:none}
+.brand img{width:40px;height:40px;border-radius:11px}
+nav .links{display:flex;gap:24px;font:700 15px M}
+nav .links a{color:#b9bfcc;text-decoration:none}
+nav .links a:hover{color:#fff}
+.hero .kick{color:var(--acc2)}
+.hero-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:48px;align-items:center}
+.hero .lead{color:#c3c8d4;margin:22px 0 28px}
+.hero .chip{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);color:#eef0f5}
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:12px;font:800 16px M;text-decoration:none}
+.btn.pri{background:var(--acc2);color:#1c1300;box-shadow:0 10px 30px rgba(227,169,59,.35)}
+.btn.sec{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.18)}
+.win{border-radius:14px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 30px 80px rgba(16,21,31,.14)}
+.hero .win{border-color:rgba(255,255,255,.14);box-shadow:0 40px 100px rgba(0,0,0,.55),0 0 80px rgba(227,169,59,.18)}
+.bar{height:30px;display:flex;align-items:center;gap:7px;padding:0 13px;background:#f1efe9;border-bottom:1px solid var(--line)}
+.bar i{width:10px;height:10px;border-radius:50%;background:#d6d2c8}
+.bar span{margin-left:10px;font:700 12px M;color:#7b7f8c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:-56px;position:relative}
+.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 24px;box-shadow:0 18px 40px rgba(16,21,31,.08)}
+.stat b{display:block;font:800 34px/1.1 M;letter-spacing:-.02em;color:var(--acc)}
+.stat span{font-size:15px;color:var(--mut)}
+/* grids */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.g2>*,.g3>*,.g4>*,.hero-grid>*,.stats>*{min-width:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px}
+.card p{color:var(--mut);font-size:16px}
+.alt .card{background:var(--bg)}
+section.dark .card{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12)}
+.ic{width:56px;height:56px;border-radius:14px;margin-bottom:14px;box-shadow:0 10px 24px rgba(16,21,31,.25)}
+ul.ticks{list-style:none;display:grid;gap:10px;margin-top:18px}
+ul.ticks li{padding-left:30px;position:relative}
+ul.ticks.two{grid-template-columns:1fr 1fr;column-gap:30px}
+ul.ticks li:before{content:'';position:absolute;left:0;top:5px;width:18px;height:18px;border-radius:6px;background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.5l2.6 2.5L13 6.5' fill='none' stroke='%23c98a1c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
+/* phones */
+.phones{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;margin-top:36px}
+.phones figure{width:240px}
+.phones img{border-radius:30px;box-shadow:0 24px 60px rgba(16,21,31,.22),0 0 0 1px rgba(0,0,0,.05)}
+.phones figcaption{margin-top:12px;text-align:center;font:700 15px M}
+.phones figcaption span{display:block;font:400 14px M;color:var(--mut);margin-top:2px}
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(5,1fr);margin-top:34px;border:1px solid rgba(255,255,255,.14);border-radius:18px;overflow:hidden}
+.step{padding:22px 20px;border-right:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04)}
+.step:last-child{border-right:0;background:rgba(227,169,59,.1)}
+.step small{font:800 12px M;letter-spacing:.12em;color:var(--acc2);text-transform:uppercase}
+.step h3{margin-top:6px;color:#fff}
+.step p{font-size:15px;color:#b4bac8}
+.race{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
+.race div{border-radius:14px;padding:18px 20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.race b{display:block;font:800 40px/1 M;color:var(--acc2)}
+.race span{font-size:14.5px;color:#b4bac8}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:16px;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+th,td{padding:13px 16px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font:800 13px M;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);background:#f8f6f1}
+tr:last-child td{border-bottom:0}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:34px}
+.shots figcaption{margin-top:10px;font-size:15px;color:var(--mut)}
+pre{background:var(--navy);color:#e3e6ee;border-radius:14px;padding:20px 22px;overflow:auto}
+pre .c{color:#8a92a6}
+footer{background:var(--navy);color:#9aa1b2;padding:44px 0;font-size:15px}
+footer a{color:#e8eaf0}
+@media (max-width:900px){
+ .hero-grid,.g2,.shots{grid-template-columns:1fr}
+ .stats,.g4,.race{grid-template-columns:1fr 1fr;gap:12px}
+ .stat{padding:16px}
+ .stat b{font-size:26px}
+ pre{font-size:12.5px}
+ .g3{grid-template-columns:1fr}
+ .pipe{grid-template-columns:1fr}
+ .step{border-right:0;border-bottom:1px solid rgba(255,255,255,.14)}
+ nav .links{display:none}
+ section{padding:64px 0}
+ .phones figure{width:44%}
+ ul.ticks.two{grid-template-columns:1fr}
+ p code,li code{white-space:normal;word-break:break-word}
+}
+@media (max-width:560px){
+ .g4{grid-template-columns:1fr}
+ .stat b{font-size:22px}
+ .race b{font-size:30px}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+ <div class="wrap">
+  <nav>
+   <a class="brand" href="#"><img src="assets/img/logo-64.png" width="40" height="40" alt="">Ключница</a>
+   <div class="links"><a href="#types">Типы выдачи</a><a href="#sources">Оплата</a><a href="#bot">Бот</a><a href="#stock">Склад</a><a href="#reliability">Надёжность</a><a href="#run">Запуск</a></div>
+  </nav>
+  <div class="hero-grid">
+   <div>
+    <span class="kick">Автовыдача цифровых товаров</span>
+    <h1 style="margin-top:16px">Ключи, подписки и файлы — <em>сразу после оплаты</em></h1>
+    <p class="lead">Оплата приходит вебхуком, и через секунду товар у покупателя: ключ на странице заказа по личной ссылке, копия в Telegram-боте, письмо со ссылкой. Ночью и в выходные, без менеджера. Демо-тема: смешанный цифровой магазин.</p>
+    <div class="chips"><span class="chip">ЮKassa</span><span class="chip">WooCommerce</span><span class="chip">Telegram Stars</span><span class="chip">маркетплейс по коду</span><span class="chip">API партнёра</span></div>
+    <div class="btns"><a class="btn pri" href="https://github.com/SetchatkaGlaza/keyvault">Код на GitHub</a><a class="btn sec" href="#reliability">Как устроена надёжность</a></div>
+   </div>
+   <div class="win"><div class="bar"><i></i><i></i><i></i><span>Витрина: каталог, три типа выдачи, оплата через ЮKassa</span></div><img src="screenshots/s_shop.webp" width="1440" height="900" alt="Витрина магазина Ключница с каталогом"></div>
+  </div>
+ </div>
+</header>
+
+<div class="wrap">
+ <div class="stats">
+  <div class="stat"><b>до 2 секунд</b><span>от вебхука кассы до ключа на странице заказа</span></div>
+  <div class="stat"><b>4 источника</b><span>ЮKassa, WooCommerce, Telegram Stars, маркетплейс — одна логика выдачи</span></div>
+  <div class="stat"><b>0 двойных</b><span>200 одновременных оплат на склад из 50 ключей — тест на PostgreSQL</span></div>
+  <div class="stat"><b>0 ключей</b><span>для демо: касса, магазин, бот, S3 и почта работают двойниками с тем же API</span></div>
+ </div>
+</div>
+
+<section id="types">
+ <div class="wrap">
+  <span class="kick">Три типа выдачи</span>
+  <h2>Ключ со склада, доступ через партнёра или файл</h2>
+  <p class="lead">Один заказ может содержать товары всех трёх типов: каждая позиция выдаётся своим способом, а покупатель видит всё на одной странице.</p>
+  <div class="g3" style="margin-top:30px">
+   <div class="card"><img class="ic" src="assets/img/ic-key-128.png" width="56" height="56" alt=""><h3>Ключ со склада</h3><p>Игры, программы, подарочные карты. Первый свободный ключ берётся в одной транзакции, поэтому один ключ никогда не уйдёт двоим. Нет ключей — заказ ждёт в очереди и получает ключ из новой партии сам.</p></div>
+   <div class="card"><img class="ic" src="assets/img/ic-api-128.png" width="56" height="56" alt=""><h3>Активация у партнёра</h3><p>VPN, облако, подписки. Запрос к поставщику с ключом идемпотентности и повторами с нарастающей паузой. Партнёр не ответил — заказ уходит в ручную обработку, менеджеру приходит алерт.</p></div>
+   <div class="card"><img class="ic" src="assets/img/ic-file-128.png" width="56" height="56" alt=""><h3>Файл по личной ссылке</h3><p>Шаблоны, пресеты, курсы. Файл лежит в приватном бакете S3, покупатель получает подписанную ссылку на 60 минут. Выложить её в открытый доступ бесполезно.</p></div>
+  </div>
+  <div class="g2" style="margin-top:40px">
+   <div class="win"><div class="bar"><i></i><i></i><i></i><span>Страница заказа /o/&lt;токен&gt;</span></div><img src="screenshots/s_order.webp" width="1440" height="1315" alt="Страница заказа: ключ, подписка и файл" loading="lazy"></div>
+   <div>
+    <h3>Страница заказа вместо ключа в письме</h3>
+    <ul class="ticks">
+     <li>Секретная ссылка живёт 30 дней, ключ скрыт до нажатия «Показать».</li>
+     <li>Момент открытия записывается: неоткрытый ключ при возврате вернётся на склад, открытый спишется.</li>
+     <li>Живой статус: оплачен → выдан, ждёт поступления или у менеджера, с понятным текстом для покупателя.</li>
+     <li>В письме только ссылка, сам ключ туда не попадает.</li>
+    </ul>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="alt" id="sources">
+ <div class="wrap">
+  <span class="kick">Откуда приходит оплата</span>
+  <h2>Четыре источника — <em style="color:var(--acc)">одна логика выдачи</em></h2>
+  <div class="g4" style="margin-top:28px">
+   <div class="card"><h3>ЮKassa</h3><p>Вебхук <code>payment.succeeded</code>, платёж перепроверяется запросом к API кассы. Чек 54-ФЗ, возврат одной кнопкой.</p></div>
+   <div class="card"><h3>WooCommerce</h3><p>Вебхук заказа с HMAC-подписью, товары сопоставляются по артикулу. После выдачи — заметка покупателю и статус «Выполнен».</p></div>
+   <div class="card"><h3>Telegram Stars</h3><p>Счёт в боте. Склад проверяется до списания звёзд, ключ приходит сразу в чат.</p></div>
+   <div class="card"><h3>Маркетплейс</h3><p>Покупатель приходит с уникальным кодом (схема Digiseller). Код сверяется по API, повторный переход не создаёт новый заказ.</p></div>
+  </div>
+  <div class="win" style="margin-top:30px"><div class="bar"><i></i><i></i><i></i><span>Админка → Вебхуки: подпись, результат, время, тело запроса</span></div><img src="screenshots/a_webhooks.webp" width="1440" height="900" alt="Журнал вебхуков" loading="lazy"></div>
+ </div>
+</section>
+
+<section id="bot">
+ <div class="wrap">
+  <span class="kick">Telegram-бот</span>
+  <h2>Покупка в боте и алерты менеджерам</h2>
+  <p class="lead">Каталог с обложками, оплата звёздами без платёжного провайдера, ключ по кнопке. Менеджеры получают в группу алерты «ключи заканчиваются» и заказы на ручную обработку.</p>
+  <div class="phones">
+   <figure><img src="screenshots/d_bot_card.webp" width="780" height="1520" alt="Карточка товара в боте" loading="lazy"><figcaption>Карточка товара<span>обложка, наличие, цена в звёздах</span></figcaption></figure>
+   <figure><img src="screenshots/d_bot_invoice.webp" width="780" height="1520" alt="Оплата звёздами" loading="lazy"><figcaption>Оплата Stars<span>склад проверяется до списания</span></figcaption></figure>
+   <figure><img src="screenshots/d_bot_key.webp" width="780" height="1520" alt="Ключ в чате" loading="lazy"><figcaption>Ключ в чате<span>по кнопке, с инструкцией</span></figcaption></figure>
+   <figure><img src="screenshots/d_bot_admin.webp" width="780" height="1520" alt="Группа менеджеров" loading="lazy"><figcaption>Группа менеджеров<span>алерты склада и сбои</span></figcaption></figure>
+  </div>
+ </div>
+</section>
+
+<section class="alt" id="stock">
+ <div class="wrap">
+  <span class="kick">Склад и админка</span>
+  <h2>Остатки, партии, журнал каждого заказа</h2>
+  <div class="shots">
+   <figure><div class="win"><img src="screenshots/a_upload.webp" width="1440" height="900" alt="Загрузка партии ключей" loading="lazy"></div><figcaption>Загрузка партии: CSV или вставкой, с поставщиком и закупочной ценой. Дубли отсекаются даже в другом регистре, кириллица вместо латиницы уходит в брак.</figcaption></figure>
+   <figure><div class="win"><img src="screenshots/a_order.webp" width="1440" height="900" alt="Карточка заказа" loading="lazy"></div><figcaption>Карточка заказа: выдачи, вебхуки, задания и журнал. Отправить повторно, заменить ключ, выдать вручную, вернуть деньги.</figcaption></figure>
+   <figure><div class="win"><img src="screenshots/a_new_product.webp" width="1440" height="900" alt="Новый товар" loading="lazy"></div><figcaption>Новый товар любого из трёх типов: артикул как в WooCommerce, цена в рублях и звёздах, тариф у партнёра, своя обложка.</figcaption></figure>
+   <figure><div class="win"><img src="screenshots/a_dash.webp" width="1440" height="900" alt="Сводка" loading="lazy"></div><figcaption>Сводка: заказы и выручка за сегодня, медиана скорости выдачи, источники, склад на исходе.</figcaption></figure>
+  </div>
+  <ul class="ticks two" style="margin-top:30px">
+   <li>Ключи зашифрованы в базе (Fernet), в админке видна только маска.</li>
+   <li>Ротация ключа шифрования без простоя: <code>python -m app.cli rotate</code>.</li>
+   <li>Алерт «осталось меньше N» — один раз до пополнения.</li>
+   <li>Выгрузка выдач в CSV, журнал действий менеджеров.</li>
+  </ul>
+ </div>
+</section>
+
+<section class="dark" id="reliability">
+ <div class="wrap">
+  <span class="kick" style="color:var(--acc2)">Надёжность</span>
+  <h2>Двойной вебхук, гонка, сбой партнёра — <em>без потерь</em></h2>
+  <p class="lead">Касса может прислать уведомление дважды, два покупателя — оплатить последний ключ одновременно, партнёр — не ответить. На каждый случай есть свой механизм.</p>
+  <div class="pipe">
+   <div class="step"><small>1 · Вебхук</small><h3>Проверка</h3><p>Подпись или перепроверка платежа по API. Подделка отклоняется и остаётся в журнале.</p></div>
+   <div class="step"><small>2 · Дубль</small><h3>Идемпотентность</h3><p>Уникальный индекс (источник, ID платежа): повтор получает ответ 200 и не выдаёт второй ключ.</p></div>
+   <div class="step"><small>3 · Гонка</small><h3>SKIP LOCKED</h3><p><code>SELECT … FOR UPDATE SKIP LOCKED</code>: параллельные оплаты не ждут друг друга и не делят один ключ.</p></div>
+   <div class="step"><small>4 · Побочное</small><h3>Outbox</h3><p>Письмо, бот, партнёр и отметка в магазине — задания после коммита, с повторами.</p></div>
+   <div class="step"><small>5 · Сбой</small><h3>К человеку</h3><p>Повторы кончились — ручная обработка и алерт. Деньги не теряются, покупатель видит статус.</p></div>
+  </div>
+  <div class="race">
+   <div><b>200</b><span>одновременных оплат</span></div>
+   <div><b>50</b><span>ключей на складе — все выданы</span></div>
+   <div><b>0</b><span>ключей выдано дважды</span></div>
+   <div><b>~2 с</b><span>на весь прогон, PostgreSQL 17</span></div>
+  </div>
+ </div>
+</section>
+
+<section id="run">
+ <div class="wrap g2" style="align-items:start">
+  <div>
+   <span class="kick">Запуск</span>
+   <h2>Docker одной командой, демо без ключей</h2>
+   <p class="lead">ЮKassa, WooCommerce, маркетплейс, партнёрский API, Telegram Bot API, S3 и почта поднимаются внутри приложения как двойники с теми же HTTP-протоколами. Для боевого режима достаточно прописать ключи в <code>.env</code>, код менять не нужно.</p>
+   <ul class="ticks">
+    <li>Пульт <code>/demo/</code>: сценарии оплат, сбой партнёра, гонка за ключи, бот и почтовый ящик покупателя.</li>
+    <li>SQLite для демо, PostgreSQL 17 — профилем <code>prod</code> в compose.</li>
+    <li>В проде без своих ключей шифрования приложение не стартует, админка закрыта паролем.</li>
+    <li>23 теста на Python, в том числе живые сценарии через API, и 7 тестов интерфейса. CI на GitHub Actions, в том числе на PostgreSQL.</li>
+   </ul>
+  </div>
+  <div>
+<pre><span class="c"># демо: витрина, пульт, админка</span>
+docker compose up -d --build
+<span class="c"># http://localhost:8000/demo/  — пульт</span>
+<span class="c"># http://localhost:8000/admin/ — админка</span>
+
+<span class="c"># боевой режим (.env)</span>
+APP_ENV=prod
+VAULT_KEYS=…  VAULT_PEPPER=…  <span class="c"># python -m app.cli gen-key</span>
+YOOKASSA_SHOP_ID=…  YOOKASSA_SECRET_KEY=…
+BOT_TOKEN=…                   <span class="c"># Stars по нему же</span>
+DATABASE_URL=postgresql+asyncpg://…@db/keyvault
+<span class="c"># остальное — docs/DEPLOY.md</span>
+docker compose --profile prod up -d --build</pre>
+   <div class="chips" style="margin-top:22px"><span class="chip">FastAPI</span><span class="chip">SQLAlchemy 2</span><span class="chip">PostgreSQL SKIP LOCKED</span><span class="chip">Fernet</span><span class="chip">aiogram 3</span><span class="chip">React 19</span><span class="chip">TypeScript</span><span class="chip">Vite 7</span><span class="chip">S3 SigV4</span><span class="chip">Docker</span></div>
+  </div>
+ </div>
+</section>
+
+<footer>
+ <div class="wrap" style="display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap">
+  <div>Ключница — демонстрационный проект. Магазин, товары, ключи и покупатели вымышлены; обложки, логотип и иконки сгенерированы для демо.</div>
+  <div><a href="https://github.com/SetchatkaGlaza/keyvault">GitHub</a> · MIT · шрифт Manrope (<a href="assets/fonts/OFL.txt">OFL</a>)</div>
+ </div>
+</footer>
+
+</body>
+</html>

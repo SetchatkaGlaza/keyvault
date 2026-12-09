@@ -1,0 +1,10 @@
+node_modules/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.tsbuildinfo
+.env
+backend/data/
+backend/static/
+web/dist/
+_gen/tmp/

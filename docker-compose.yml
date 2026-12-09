@@ -1,0 +1,38 @@
+# Демо одной командой:  docker compose up -d --build   →  http://localhost:8000/demo/
+# Прод с PostgreSQL:     docker compose --profile prod up -d --build   (переменные — из .env.example)
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-sqlite+aiosqlite:////app/data/app.db}
+    ports:
+      - "8000:8000"
+    volumes:
+      - data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false     # без профиля prod базы нет — приложение работает на SQLite
+
+  db:
+    image: postgres:17-alpine
+    profiles: ["prod"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: keyvault
+      POSTGRES_USER: keyvault
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-keyvault}
+    volumes:
+      - pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keyvault"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  data:
+  pg:
